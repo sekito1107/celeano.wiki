@@ -1,3 +1,4 @@
+```mermaid
 erDiagram
     Users ||--o{ GamePlayers : "plays as"
     Users ||--o{ Games : "wins/loses"
@@ -94,3 +95,4 @@ erDiagram
         bigint turn_id FK
         text message "クライアント表示用ログ"
     }
+```
