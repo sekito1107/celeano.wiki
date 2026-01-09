@@ -71,7 +71,7 @@ erDiagram
         integer position "0:Left, 1:Center, 2:Right"
         integer current_hp "現在HP"
         integer summoned_turn "★召喚されたターン(召喚酔い判定)"
-        json status_effects "★毒・スタン・守護など {'poison':1, 'guardian':true}"
+        json status_effects "★毒・スタン・守護など"
     }
 
     %% ターン進行・ログ
@@ -87,12 +87,12 @@ erDiagram
         bigint turn_id FK
         bigint user_id FK
         bigint card_id FK "Cards.id"
-        integer position "配置位置(Spellなら対象など)"
+        integer position "配置位置"
     }
 
     BattleLogs {
         bigint id PK
         bigint turn_id FK
-        text message "クライアント表示用ログ"
+        json logs "★ログ配列 [{'text':'...', 'type':'damage'}]"
     }
 ```
