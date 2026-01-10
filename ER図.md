@@ -9,8 +9,6 @@ erDiagram
 
     Turns ||--|{ Moves : "has player actions"
     Turns ||--o{ BattleLogs : "generates logs"
-
-    GamePlayers ||--o{ Moves : "makes"
     
     Cards ||--o{ GameCards : "instantiated as"
     Cards ||--o{ Moves : "references"
