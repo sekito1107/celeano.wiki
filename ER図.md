@@ -1,7 +1,8 @@
 ```mermaid
 erDiagram
-    Users ||--o{ GamePlayers : "plays as"
+    Users ||--o{ GamePlayers : "participates in"
     Users ||--o{ Games : "wins/loses"
+    Users ||--o{ Moves : "makes" 
     
     Games ||--|{ GamePlayers : "has 2"
     Games ||--o{ Turns : "consists of"
@@ -9,7 +10,7 @@ erDiagram
 
     Turns ||--|{ Moves : "has player actions"
     Turns ||--o{ BattleLogs : "generates logs"
-    
+
     Cards ||--o{ GameCards : "instantiated as"
     Cards ||--o{ Moves : "references"
 
