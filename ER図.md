@@ -2,52 +2,61 @@
 erDiagram
     Users ||--o{ GamePlayers : "participates in"
     Users ||--o{ Games : "wins/loses"
-    Users ||--o{ Moves : "makes" 
+    Users ||--o{ Moves : "performs"
     
+    %% ゲーム管理
     Games ||--|{ GamePlayers : "has 2"
     Games ||--o{ Turns : "consists of"
-    Games ||--o{ GameCards : "contains board state"
+    Games ||--o{ GameCards : "manages all cards"
 
-    Turns ||--|{ Moves : "has player actions"
-    Turns ||--o{ BattleLogs : "generates logs"
-
+    %% カード実体と修飾子
     Cards ||--o{ GameCards : "instantiated as"
-    Cards ||--o{ Moves : "references"
+    Users ||--o{ GameCards : "owns"
+    GameCards ||--o{ GameCardModifiers : "has active effects"
 
-    %% マスターデータ
+    %% 行動とログ
+    Turns ||--|{ Moves : "tracks actions"
+    Turns ||--o{ BattleLogs : "generates logs"
+    
+    %% Moveは「具体的なカード個体」を指す
+    GameCards ||--o{ Moves : "is actor of"
+    GameCards ||--o{ Moves : "is target of"
+
+    %% ==========================================
+    %% 1. マスターデータ
+    %% ==========================================
     Users {
         bigint id PK
-        string name "ユーザー名"
+        string name
+        string email
+        string password_digest
         datetime created_at
         datetime updated_at
     }
 
     Cards {
         bigint id PK
-        string name "カード名"
+        string name
         integer card_type "0:Unit, 1:Spell"
-        string cost "コスト(SAN)。ダイス可 '1d6'"
-        string attack "攻撃力。ダイス可 '1d6+1'"
-        integer hp "体力(固定値)"
-        string keyword "検索用タグ 'guardian,haste'"
-        integer sanity_threshold "狂気発動の閾値"
-        string madness_param "狂気時の代替値"
-        text madness_text "狂気時の説明文"
-        text description "通常時の効果説明"
-        text flavor_text "世界観テキスト"
+        integer cost "コスト基礎値"
+        integer attack "攻撃力基礎値"
+        integer hp "体力基礎値"
+        string keyword "検索用タグ (guardian, haste)"
+        text description
         string image_name
     }
 
-    %% ゲーム進行・状態
+    %% ==========================================
+    %% 2. ゲーム進行・プレイヤー
+    %% ==========================================
     Games {
         bigint id PK
         integer status "0:Matching, 1:Playing, 2:Finished"
-        integer turn_count "現在のターン数"
-        string finish_reason "HP0 / SAN0 / DeckOut"
+        integer seed "乱数シード"
+        bigint winner_id FK
+        bigint loser_id FK
+        string finish_reason
         datetime finished_at
-        bigint winner_id FK "Users.id"
-        bigint loser_id FK "Users.id"
-        integer seed "★リプレイ用乱数シード"
     }
 
     GamePlayers {
@@ -55,29 +64,62 @@ erDiagram
         bigint game_id FK
         bigint user_id FK
         integer role "0:Host, 1:Guest"
-        integer hp "現在HP"
-        integer san "現在SAN"
-        json deck_data "★山札のカードID配列"
-        json hand_data "★手札のカードID配列"
-        json graveyard_data "★墓地のカードID配列"
+        integer hp "プレイヤーHP"
+        integer san "プレイヤーSAN値"
+        %% JSONデータ(hand, deck)は全廃
     }
 
+    %% ==========================================
+    %% 3. カードインスタンス (最重要テーブル)
+    %% ==========================================
     GameCards {
         bigint id PK
         bigint game_id FK
         bigint user_id FK "所有者"
-        bigint card_id FK "Cards.id"
+        bigint card_id FK "マスターデータ参照"
+        
+        %% ★場所管理: デッキ・手札・場・墓地 全てここで管理
+        integer location "0:Deck, 1:Hand, 2:Board, 3:Graveyard, 4:Banished"
+        
+        %% ★順序管理: デッキや手札での並び順
+        integer position_in_stack "0, 1, 2..."
+        
+        %% ★盤面位置: Boardにある時のみ使用
         integer position "0:Left, 1:Center, 2:Right"
-        integer current_hp "現在HP"
-        integer summoned_turn "★召喚されたターン(召喚酔い判定)"
-        json status_effects "★毒・スタン・守護など"
+        
+        %% 状態
+        integer current_hp "ダメージ計算後の現在HP"
+        integer current_attack "バフ込みの現在攻撃力(キャッシュ)"
+        integer summoned_turn "召喚酔い判定用"
+        boolean is_acted "このターン行動済みか"
     }
 
-    %% ターン進行・ログ
+    %% ==========================================
+    %% 4. バフ・デバフ (正規化)
+    %% ==========================================
+    GameCardModifiers {
+        bigint id PK
+        bigint game_card_id FK
+        
+        %% 効果の種類
+        integer modification_type "0:Buff, 1:Debuff, 2:StatusEffect"
+        integer effect_type "0:AttackMod, 1:HpMod, 2:Stun, 3:Silence, 4:Shield"
+        
+        %% 数値と期間
+        integer value "変動値 (+100, -200など)"
+        integer duration "残りターン数 (null=永続)"
+        
+        %% ログ用メタデータ
+        string source_name "何による効果か (火の玉, 雄叫び)"
+    }
+
+    %% ==========================================
+    %% 5. ターン・ログ
+    %% ==========================================
     Turns {
         bigint id PK
         bigint game_id FK
-        integer turn_number "ラウンド数(1, 2...)"
+        integer turn_number
         integer status "0:Planning, 1:Resolving, 2:Done"
     }
 
@@ -85,13 +127,21 @@ erDiagram
         bigint id PK
         bigint turn_id FK
         bigint user_id FK
-        bigint card_id FK "Cards.id"
-        integer position "配置位置"
+        
+        %% どの「個体」が動いたか
+        bigint game_card_id FK 
+        
+        %% 何をしたか
+        integer action_type "0:Play, 1:Attack, 2:Ability..."
+        
+        %% 対象（攻撃先など）
+        bigint target_game_card_id FK "nullable"
+        integer target_player_id FK "nullable (プレイヤーへの攻撃時)"
     }
 
     BattleLogs {
         bigint id PK
         bigint turn_id FK
-        json logs "★ログ配列 [{'text':'...', 'type':'damage'}]"
+        json logs "構造化JSON (表示専用)"
     }
 ```
