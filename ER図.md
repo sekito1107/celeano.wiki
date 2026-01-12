@@ -85,7 +85,7 @@ erDiagram
         bigint id PK
         bigint game_id FK
         bigint user_id FK
-        bigint game_player_id FK "★追加: 所有プレイヤー"
+        bigint game_player_id FK
         bigint card_id FK
         
         %% 場所・順序
