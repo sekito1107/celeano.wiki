@@ -1,3 +1,4 @@
+```mermaid
 erDiagram
     %% ==========================
     %% 1. マスターデータ
@@ -112,3 +113,4 @@ erDiagram
         bigint turn_id FK
         json logs "表示用JSON (検索不可)"
     }
+```
