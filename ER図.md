@@ -22,7 +22,6 @@ erDiagram
     Cards {
         bigint id PK
         string name
-        %% ★追加: Rubyのロジックと紐付けるための識別子
         string key_code "UNQ, Not Null (例: deep_ones)"
         
         integer card_type "0:Unit, 1:Spell"
@@ -69,7 +68,7 @@ erDiagram
 
     Turns {
         bigint id PK
-        bigint game_id FK "★必須"
+        bigint game_id FK
         integer turn_number
         integer status
         datetime created_at
