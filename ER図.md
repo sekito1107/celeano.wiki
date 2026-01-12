@@ -40,6 +40,7 @@ erDiagram
     Games ||--|{ GamePlayers : "has 2 players"
     Games ||--o{ GameCards : "manages all cards"
     Games ||--o{ Turns : "consists of"
+    Games ||--o{ BattleLogs : "logs events"
 
     Games {
         bigint id PK
@@ -118,7 +119,7 @@ erDiagram
     %% 4. 行動とログ
     %% ==========================================
     Turns ||--|{ Moves : "tracks"
-    Turns ||--o{ BattleLogs : "logs"
+    Turns ||--o{ BattleLogs : "groups logs"
 
     Moves {
         bigint id PK
@@ -134,8 +135,10 @@ erDiagram
 
     BattleLogs {
         bigint id PK
+        bigint game_id FK
         bigint turn_id FK
-        json logs
+        string event_type
+        json details
         datetime created_at
         datetime updated_at
     }
