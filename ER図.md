@@ -20,12 +20,13 @@ erDiagram
     Cards {
         bigint id PK
         string name
-        string key_code "UNQ, Not Null (例: deep_ones)"
+        string key_code "UNQ, Not Null"
         
         integer card_type "0:Unit, 1:Spell"
         integer cost
         integer attack
         integer hp
+        integer threshold_san "狂気条件SAN値"
         string keyword
         text description
         string image_name
@@ -52,6 +53,8 @@ erDiagram
         datetime updated_at
     }
 
+    GamePlayers ||--o{ GameCards : "owns (has_many)"
+
     GamePlayers {
         bigint id PK
         bigint game_id FK
@@ -61,7 +64,6 @@ erDiagram
         integer san
         datetime created_at
         datetime updated_at
-        %% JSONデータは全廃
     }
 
     Turns {
@@ -83,6 +85,7 @@ erDiagram
         bigint id PK
         bigint game_id FK
         bigint user_id FK
+        bigint game_player_id FK "★追加: 所有プレイヤー"
         bigint card_id FK
         
         %% 場所・順序
