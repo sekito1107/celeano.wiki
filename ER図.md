@@ -13,8 +13,6 @@ erDiagram
     Users {
         bigint id PK
         string name
-        string email
-        string password_digest
         datetime created_at
         datetime updated_at
     }
