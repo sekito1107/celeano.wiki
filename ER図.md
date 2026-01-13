@@ -20,7 +20,7 @@ erDiagram
         int hp "default: 20"
         int san "default: 20"
         int role "host/guest"
-        boolean ready "NEW: 準備完了フラグ"
+        boolean ready
     }
     keywords {
         int id PK
