@@ -1,103 +1,141 @@
 ```mermaid
 erDiagram
+    users ||--o{ games : "wins/loses"
+    users ||--o{ game_players : "plays as"
+    users ||--o{ game_cards : "owns"
+    users ||--o{ moves : "makes"
+    
+    games ||--o{ game_players : "has"
+    games ||--o{ game_cards : "contains"
+    games ||--o{ turns : "has"
+    
+    game_players ||--o{ game_cards : "holds"
+    game_players ||--o{ moves : "targeted by"
+    
+    cards ||--o{ game_cards : "instance of"
+    cards ||--o{ card_keywords : "has"
+    
+    keywords ||--o{ card_keywords : "belongs to"
+    
+    turns ||--o{ battle_logs : "records"
+    turns ||--o{ moves : "contains"
+    
+    game_cards ||--o{ game_card_modifiers : "modified by"
+    game_cards ||--o{ moves : "performs/targets"
+    
     users {
-        int id PK
+        integer id PK
         string name
+        datetime created_at
+        datetime updated_at
     }
+    
     games {
-        int id PK
-        int seed
-        int status "matching/playing/finished"
-        int winner_id FK
-        int loser_id FK
+        integer id PK
+        integer winner_id FK
+        integer loser_id FK
+        integer seed
+        integer status
         string finish_reason
         datetime finished_at
+        datetime created_at
+        datetime updated_at
     }
+    
     game_players {
-        int id PK
-        int game_id FK
-        int user_id FK
-        int hp "default: 20"
-        int san "default: 20"
-        int role "host/guest"
+        integer id PK
+        integer game_id FK
+        integer user_id FK
+        integer role
+        integer hp
+        integer san
         boolean ready
+        datetime created_at
+        datetime updated_at
     }
-    keywords {
-        int id PK
-        string name UK "haste, guardian等"
-        text description
-    }
+    
     cards {
-        int id PK
-        string key_code UK
+        integer id PK
+        string key_code
         string name
-        int card_type "unit/spell"
-        string cost "例: 2, 1d6"
-        string attack "例: 3, 2d6+1"
-        int hp
-        int threshold_san "狂気発動閾値"
+        integer card_type
+        string cost
+        string attack
+        integer hp
+        integer threshold_san
         text description
+        string image_name
+        datetime created_at
+        datetime updated_at
     }
-    card_keywords {
-        int id PK
-        int card_id FK
-        int keyword_id FK
-    }
+    
     game_cards {
-        int id PK
-        int game_id FK
-        int game_player_id FK
-        int user_id FK
-        int card_id FK
-        int location "deck/hand/board/graveyard"
-        int position "left/center/right"
-        int position_in_stack
-        int current_hp
-        int current_attack
-        int summoned_turn
+        integer id PK
+        integer game_id FK
+        integer user_id FK
+        integer game_player_id FK
+        integer card_id FK
+        string current_attack
+        integer current_hp
+        integer location
+        integer position
+        integer position_in_stack
+        integer summoned_turn
+        datetime created_at
+        datetime updated_at
     }
     game_card_modifiers {
-        int id PK
-        int game_card_id FK
-        int modifier_type "poison/stun/attack_buff/hp_buff"
-        int value
-        int duration "残りターン数"
-        string source_name "付与元のカード名"
+        integer id PK
+        integer game_card_id FK
+        integer effect_type
+        integer modification_type
+        integer value
+        integer duration
+        string source_name
+        datetime created_at
+        datetime updated_at
+    }
+    
+    moves {
+        integer id PK
+        integer user_id FK
+        integer turn_id FK
+        integer game_card_id FK
+        integer target_game_card_id FK
+        integer target_player_id FK
+        integer action_type
+        integer position
+        datetime created_at
+        datetime updated_at
     }
     turns {
-        int id PK
-        int game_id FK
-        int turn_number
-        int status "planning/resolving/done"
-    }
-    moves {
-        int id PK
-        int turn_id FK
-        int user_id FK
-        int game_card_id FK
-        int action_type "play/attack/spell"
-        int position
-        int target_game_card_id FK
-        int target_player_id FK
+        integer id PK
+        integer game_id FK
+        integer turn_number
+        integer status
+        datetime created_at
+        datetime updated_at
     }
     battle_logs {
-        int id PK
-        int turn_id FK
+        integer id PK
+        integer turn_id FK
         string event_type
         json details
+        datetime created_at
+        datetime updated_at
     }
-    users ||--o{ game_players : "participates"
-    games ||--o{ game_players : "has"
-    games ||--o{ game_cards : "has"
-    games ||--o{ turns : "has"
-    game_players ||--o{ game_cards : "owns"
-    cards ||--o{ game_cards : "template"
-    cards ||--o{ card_keywords : "has"
-    keywords ||--o{ card_keywords : "used_by"
-    game_cards ||--o{ game_card_modifiers : "affected_by"
-    turns ||--o{ moves : "has"
-    turns ||--o{ battle_logs : "has"
-    moves }o--|| game_cards : "uses"
-    moves }o--o| game_cards : "targets"
-    moves }o--o| game_players : "targets_player"
+    keywords {
+        integer id PK
+        string name
+        text description
+        datetime created_at
+        datetime updated_at
+    }
+    card_keywords {
+        integer id PK
+        integer card_id FK
+        integer keyword_id FK
+        datetime created_at
+        datetime updated_at
+    }
 ```
