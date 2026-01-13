@@ -1,145 +1,103 @@
 ```mermaid
 erDiagram
-    %% ==========================================
-    %% 1. マスターデータ
-    %% ==========================================
-    Users ||--o{ GamePlayers : "participates"
-    Users ||--o{ Games : "wins/loses"
-    Users ||--o{ GameCards : "owns"
-    Users ||--o{ Moves : "performs"
-
-    Cards ||--o{ GameCards : "instantiated as"
-
-    Users {
-        bigint id PK
+    users {
+        int id PK
         string name
-        datetime created_at
-        datetime updated_at
     }
-
-    Cards {
-        bigint id PK
-        string name
-        string key_code "UNQ, Not Null"
-        
-        integer card_type "0:Unit, 1:Spell"
-        integer cost
-        integer attack
-        integer hp
-        integer threshold_san "狂気条件SAN値"
-        string keyword
-        text description
-        string image_name
-        datetime created_at
-        datetime updated_at
-    }
-
-    %% ==========================================
-    %% 2. ゲーム進行管理
-    %% ==========================================
-    Games ||--|{ GamePlayers : "has 2 players"
-    Games ||--o{ GameCards : "manages all cards"
-    Games ||--o{ Turns : "consists of"
-    Games ||--o{ BattleLogs : "logs events"
-
-    Games {
-        bigint id PK
-        integer status
-        integer seed
-        bigint winner_id FK "nullable"
-        bigint loser_id FK "nullable"
+    games {
+        int id PK
+        int seed
+        int status "matching/playing/finished"
+        int winner_id FK
+        int loser_id FK
         string finish_reason
         datetime finished_at
-        datetime created_at
-        datetime updated_at
     }
-
-    GamePlayers ||--o{ GameCards : "owns (has_many)"
-
-    GamePlayers {
-        bigint id PK
-        bigint game_id FK
-        bigint user_id FK
-        integer role "0:Host, 1:Guest"
-        integer hp
-        integer san
-        datetime created_at
-        datetime updated_at
+    game_players {
+        int id PK
+        int game_id FK
+        int user_id FK
+        int hp "default: 20"
+        int san "default: 20"
+        int role "host/guest"
+        boolean ready "NEW: 準備完了フラグ"
     }
-
-    Turns {
-        bigint id PK
-        bigint game_id FK
-        integer turn_number
-        integer status
-        datetime created_at
-        datetime updated_at
+    keywords {
+        int id PK
+        string name UK "haste, guardian等"
+        text description
     }
-
-    %% ==========================================
-    %% 3. カード実体管理
-    %% ==========================================
-    GameCards ||--o{ GameCardModifiers : "has effects"
-    GameCards ||--o{ Moves : "acts / is targeted"
-
-    GameCards {
-        bigint id PK
-        bigint game_id FK
-        bigint user_id FK
-        bigint game_player_id FK
-        bigint card_id FK
-        
-        %% 場所・順序
-        integer location "0:Deck, 1:Hand, 2:Board, 3:Graveyard"
-        integer position_in_stack
-        integer position "盤面位置"
-        
-        %% パラメータ
-        integer current_hp
-        integer current_attack
-        integer summoned_turn
-        
-        datetime created_at
-        datetime updated_at
+    cards {
+        int id PK
+        string key_code UK
+        string name
+        int card_type "unit/spell"
+        string cost "例: 2, 1d6"
+        string attack "例: 3, 2d6+1"
+        int hp
+        int threshold_san "狂気発動閾値"
+        text description
     }
-
-    GameCardModifiers {
-        bigint id PK
-        bigint game_card_id FK
-        integer modification_type
-        integer effect_type
-        integer value
-        integer duration
-        string source_name
-        datetime created_at
-        datetime updated_at
+    card_keywords {
+        int id PK
+        int card_id FK
+        int keyword_id FK
     }
-
-    %% ==========================================
-    %% 4. 行動とログ
-    %% ==========================================
-    Turns ||--|{ Moves : "tracks"
-    Turns ||--o{ BattleLogs : "groups logs"
-
-    Moves {
-        bigint id PK
-        bigint turn_id FK
-        bigint user_id FK
-        bigint game_card_id FK
-        integer action_type
-        bigint target_game_card_id FK "nullable"
-        integer target_player_id "nullable"
-        datetime created_at
-        datetime updated_at
+    game_cards {
+        int id PK
+        int game_id FK
+        int game_player_id FK
+        int user_id FK
+        int card_id FK
+        int location "deck/hand/board/graveyard"
+        int position "left/center/right"
+        int position_in_stack
+        int current_hp
+        int current_attack
+        int summoned_turn
     }
-
-    BattleLogs {
-        bigint id PK
-        bigint game_id FK
-        bigint turn_id FK
+    game_card_modifiers {
+        int id PK
+        int game_card_id FK
+        int modifier_type "poison/stun/attack_buff/hp_buff"
+        int value
+        int duration "残りターン数"
+        string source_name "付与元のカード名"
+    }
+    turns {
+        int id PK
+        int game_id FK
+        int turn_number
+        int status "planning/resolving/done"
+    }
+    moves {
+        int id PK
+        int turn_id FK
+        int user_id FK
+        int game_card_id FK
+        int action_type "play/attack/spell"
+        int position
+        int target_game_card_id FK
+        int target_player_id FK
+    }
+    battle_logs {
+        int id PK
+        int turn_id FK
         string event_type
         json details
-        datetime created_at
-        datetime updated_at
     }
+    users ||--o{ game_players : "participates"
+    games ||--o{ game_players : "has"
+    games ||--o{ game_cards : "has"
+    games ||--o{ turns : "has"
+    game_players ||--o{ game_cards : "owns"
+    cards ||--o{ game_cards : "template"
+    cards ||--o{ card_keywords : "has"
+    keywords ||--o{ card_keywords : "used_by"
+    game_cards ||--o{ game_card_modifiers : "affected_by"
+    turns ||--o{ moves : "has"
+    turns ||--o{ battle_logs : "has"
+    moves }o--|| game_cards : "uses"
+    moves }o--o| game_cards : "targets"
+    moves }o--o| game_players : "targets_player"
 ```
